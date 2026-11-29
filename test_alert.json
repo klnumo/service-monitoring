@@ -1,0 +1,16 @@
+{
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "TestAlert",
+        "severity": "critical"
+      },
+      "annotations": {
+        "summary": "Test Alert"
+      },
+      "startsAt": "2025-11-14T20:15:00Z",
+      "endsAt": "0001-01-01T00:00:00Z"
+    }
+  ]
+}

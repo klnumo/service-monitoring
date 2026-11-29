@@ -1,0 +1,63 @@
+groups:
+  - name: app_alerts
+    interval: 30s
+    rules:
+      # Высокое использование CPU
+      - alert: HighCPUUsage
+        expr: system_cpu_percent > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU Usage Detected"
+          description: "CPU usage is {{ $value }}% on instance {{ $labels.instance }}"
+
+      # Высокое использование памяти
+      - alert: HighMemoryUsage
+        expr: system_memory_percent > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High Memory Usage Detected"
+          description: "Memory usage is {{ $value }}% on instance {{ $labels.instance }}"
+
+      # Диск почти заполнен
+      - alert: HighDiskUsage
+        expr: system_disk_percent > 90
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High Disk Usage Detected"
+          description: "Disk usage is {{ $value }}% on instance {{ $labels.instance }}"
+
+      # Приложение не запущено (нет метрик)
+      - alert: AppDown
+        expr: up{job="webapp"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Application is Down"
+          description: "Webapp has been down for more than 1 minute"
+
+      # Высокое количество ошибок
+      - alert: HighErrorRate
+        expr: rate(app_requests_total{status=~"5.."}[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High Error Rate Detected"
+          description: "Error rate is {{ $value }} errors/second"
+
+      # Медленные запросы
+      - alert: SlowRequests
+        expr: histogram_quantile(0.95, rate(app_request_duration_seconds_bucket[5m])) > 2
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Slow Requests Detected"
+          description: "95th percentile of request duration is {{ $value }}s"

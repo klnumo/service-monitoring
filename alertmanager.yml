@@ -1,0 +1,16 @@
+global:
+  resolve_timeout: 5m
+  telegram_api_url: 'https://api.telegram.org'
+
+route:
+  receiver: 'telegram-webhook'
+  group_by: ['alertname', 'instance']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: 'telegram-webhook'
+    webhook_configs:
+      - url: 'http://alertmanager-webhook:5555/alert'
+        send_resolved: true

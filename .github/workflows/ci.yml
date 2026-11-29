@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt ruff
+      - name: Ruff (syntax errors and undefined names)
+        run: ruff check --select E9,F63,F7,F82 .
+      - name: Compile
+        run: python -m compileall -q .
+
+  configs:
+    name: Compose and Prometheus configs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Docker Compose config
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+      - name: promtool check
+        run: |
+          docker run --rm -v "$PWD:/cfg" --entrypoint promtool prom/prometheus:latest check rules /cfg/alert_rules.yml
+          docker run --rm -v "$PWD:/cfg" -w /cfg --entrypoint sh prom/prometheus:latest -c \
+            "sed 's#/etc/prometheus/alert_rules.yml#/cfg/alert_rules.yml#' prometheus.yml > /tmp/prometheus.yml && promtool check config /tmp/prometheus.yml"
+      - name: amtool check-config
+        run: docker run --rm -v "$PWD:/cfg" --entrypoint amtool prom/alertmanager:latest check-config /cfg/alertmanager.yml
+      - name: Build images
+        run: docker compose build webapp alertmanager-webhook
